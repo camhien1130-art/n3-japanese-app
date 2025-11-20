@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>N3 單字大師 - Ultimate V3 (Sync Edition)</title>
+<style>
+    :root {
+        --primary: #4A90E2;
+        --secondary: #f8f9fa;
+        --text: #2c3e50;
+        --success: #2ecc71;
+        --danger: #e74c3c;
+        --warning: #f1c40f;
+        --card-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background-color: #f4f6f8;
+        margin: 0;
+        color: var(--text);
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* --- UI Components --- */
+    .navbar {
+        background: white;
+        padding: 10px 0;
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        display: flex;
+        justify-content: space-around;
+        position: fixed;
+        bottom: 0;
+        width: 100%;
+        z-index: 100;
+        border-top: 1px solid #eee;
+    }
+
+    .nav-item {
+        text-align: center;
+        color: #95a5a6;
+        cursor: pointer;
+        font-size: 0.75rem;
+        flex: 1;
+    }
+
+    .nav-item.active { color: var(--primary); font-weight: bold; }
+    .nav-icon { font-size: 1.4rem; display: block; margin-bottom: 2px; }
+
+    .content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px 20px 90px 20px;
+        max-width: 800px;
+        margin: 0 auto;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .hidden { display: none !important; }
+
+    h2 { color: var(--primary); margin-top: 0; font-size: 1.4rem; border-left: 5px solid var(--primary); padding-left: 10px;}
+
+    /* Buttons */
+    .btn {
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: 0.2s;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        font-weight: 500;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-dark { background: #34495e; color: white; }
+    .btn-outline { background: white; border: 1px solid #ddd; color: #555; }
+    .btn-sm { padding: 5px 10px; font-size: 0.85rem; }
+    .btn:active { transform: scale(0.96); }
+
+    /* Star Button */
+    .star-toggle {
+        background: none; border: none; cursor: pointer; font-size: 1.5rem; color: #ddd; padding: 0 5px;
+        transition: color 0.2s;
+    }
+    .star-toggle.active { color: var(--warning); text-shadow: 0 0 2px #f39c12; }
+
+    /* Setup Card */
+    .setup-card {
+        background: white;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: var(--card-shadow);
+        margin-bottom: 20px;
+    }
+    .section-title { font-weight: bold; color: #333; margin-bottom: 8px; display: block; }
+
+    /* Checkbox Pills */
+    .checkbox-grid { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+    .checkbox-pill { display: block; position: relative; cursor: pointer; flex: 1; min-width: 70px; }
+    .checkbox-pill input { position: absolute; opacity: 0; }
+    .pill-content {
+        display: block; padding: 10px; background: white; border: 1px solid #ddd; border-radius: 8px;
+        text-align: center; font-size: 0.9rem; color: #666; transition: 0.2s;
+        height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+    }
+    .checkbox-pill input:checked + .pill-content {
+        background: var(--primary); color: white; border-color: var(--primary);
+    }
+
+    /* Dropdown Select */
+    select.input-control {
+        appearance: none; background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23007CB2%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+        background-repeat: no-repeat; background-position: right .7em top 50%; background-size: .65em auto;
+    }
+    select[multiple] { background-image: none; height: 150px; }
+
+    /* Word List Item */
+    .word-item {
+        background: white; border-radius: 12px; padding: 15px; margin-bottom: 10px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; align-items: center; gap: 10px;
+    }
+    .word-content { flex: 1; }
+    .kanji { font-size: 1.3rem; font-weight: bold; color: #333; }
+    .kana { color: var(--primary); font-size: 0.9rem; margin-left: 5px; }
+    .meaning { font-size: 1rem; color: #555; margin: 4px 0; }
+    .tag-badge { background: #e3f2fd; color: #1976d2; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; margin-right: 4px; }
+
+    /* Flashcard */
+    .flashcard-container { perspective: 1000px; width: 100%; height: 300px; margin: 20px 0; cursor: pointer; }
+    .flashcard {
+        position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s;
+        transform-style: preserve-3d; box-shadow: var(--card-shadow); border-radius: 20px;
+    }
+    .flashcard.flipped { transform: rotateY(180deg); }
+    .fc-face {
+        position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+        background: white; border-radius: 20px; display: flex; flex-direction: column;
+        justify-content: center; align-items: center; padding: 20px; box-sizing: border-box;
+    }
+    .fc-back { transform: rotateY(180deg); background-color: #fffbf0; border: 2px solid #fff3cd; }
+
+    /* Quiz */
+    .quiz-options-grid { display: grid; gap: 10px; margin-top: 20px; }
+    .quiz-btn { padding: 15px; border: 2px solid #eee; background: white; border-radius: 10px; font-size: 1.1rem; cursor: pointer; width: 100%; text-align: center;}
+    .quiz-btn.correct { background: var(--success); color: white; border-color: var(--success); }
+    .quiz-btn.wrong { background: var(--danger); color: white; border-color: var(--danger); }
+    .writing-input { width: 100%; padding: 15px; font-size: 1.2rem; text-align: center; border: 2px solid #ddd; border-radius: 10px; margin-top: 20px; }
+    
+    /* Inputs */
+    .input-control { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; margin-bottom: 10px; font-size: 1rem;}
+
+    /* Modal */
+    .modal-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 200;
+        display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .modal-overlay.show { opacity: 1; pointer-events: auto; }
+    .modal-box { background: white; padding: 25px; border-radius: 15px; width: 90%; max-width: 400px; }
+
+</style>
+</head>
+<body>
+
+<div id="view-list" class="content">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <h2>單字庫</h2>
+        <button class="btn btn-sm btn-outline" onclick="showBulkImport()">📥 批次匯入</button>
+    </div>
+
+    <div class="setup-card" style="padding:15px; margin-bottom:15px;">
+        <div style="display:flex; gap:10px; margin-bottom:10px;">
+            <select id="list-filter-row" class="input-control" style="margin:0;" onchange="renderList()">
+                <option value="all">全部單字</option>
+                <option value="starred">⭐ 已標記單字</option>
+                <optgroup label="五十音行">
+                    <option value="あ行">あ行</option>
+                    <option value="か行">か行</option>
+                    <option value="さ行">さ行</option>
+                    <option value="た行">た行</option>
+                    <option value="な行">な行</option>
+                    <option value="は行">は行</option>
+                    <option value="ま行">ま行</option>
+                    <option value="や行">や行</option>
+                    <option value="ら行">ら行</option>
+                    <option value="わ行">わ行</option>
+                </optgroup>
+            </select>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+                <input type="checkbox" id="select-all" onchange="toggleSelectAll()">
+                <label for="select-all">全選</label>
+            </div>
+            <div id="bulk-actions" class="hidden" style="display:flex; gap:5px;">
+                <button class="btn btn-sm btn-primary" onclick="openCategoryModal()">📂 加入類別</button>
+                <button class="btn btn-sm btn-danger" onclick="bulkDelete()">🗑️ 刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="list-container"></div>
+</div>
+
+<div id="view-learn" class="content hidden">
+    <h2>測驗與學習</h2>
+
+    <div id="learn-setup" class="setup-card">
+        <div style="margin-bottom:20px;">
+            <span class="section-title">1. 選擇範圍 (可複選)</span>
+            <div style="font-size:0.8rem; color:#888; margin-bottom:5px;">按住 Ctrl/Cmd 可多選，手機請直接勾選</div>
+            <select id="quiz-scope-select" class="input-control" multiple>
+                </select>
+        </div>
+
+        <div style="margin-bottom:20px;">
+            <span class="section-title">2. 題目數量</span>
+            <div class="checkbox-grid">
+                <label class="checkbox-pill"><input type="radio" name="q-count" value="10" checked><span class="pill-content">10題</span></label>
+                <label class="checkbox-pill"><input type="radio" name="q-count" value="20"><span class="pill-content">20題</span></label>
+                <label class="checkbox-pill"><input type="radio" name="q-count" value="all"><span class="pill-content">全部</span></label>
+                <label class="checkbox-pill" style="flex: 2; min-width: 120px;">
+                    <input type="radio" name="q-count" value="custom" id="radio-custom">
+                    <span class="pill-content" style="padding: 5px; display:flex; align-items:center;">
+                        <input type="number" id="custom-count-val" placeholder="自訂" style="border:none; width:100%; text-align:center; outline:none; background:transparent; font-size:1rem;" onfocus="document.getElementById('radio-custom').checked=true">
+                    </span>
+                </label>
+            </div>
+        </div>
+
+        <div style="margin-bottom:20px;">
+            <span class="section-title">3. 題型設定 (可複選)</span>
+            <div class="checkbox-grid">
+                <label class="checkbox-pill"><input type="checkbox" name="q-type" value="choice" checked><span class="pill-content">選擇題</span></label>
+                <label class="checkbox-pill"><input type="checkbox" name="q-type" value="tf"><span class="pill-content">是非題</span></label>
+                <label class="checkbox-pill"><input type="checkbox" name="q-type" value="writing"><span class="pill-content">書寫題</span></label>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" style="width:100%; padding:15px;" onclick="startQuiz()">🚀 開始測驗</button>
+    </div>
+
+    <div id="learn-interface" class="hidden">
+        <div style="display:flex; justify-content:space-between; margin-bottom:15px; color:#666;">
+            <span id="quiz-progress"></span>
+            <span id="quiz-score"></span>
+        </div>
+        <div class="setup-card" style="text-align:center; min-height:300px; display:flex; flex-direction:column; justify-content:center;">
+            <div id="q-content-area"></div>
+        </div>
+        <div id="quiz-feedback" class="setup-card hidden" style="margin-top:15px; background:#fffbf0; border:1px solid #ffeeba;"></div>
+        <button id="btn-next-q" class="btn btn-primary hidden" style="width:100%; margin-top:15px;" onclick="nextQuestion()">下一題</button>
+        <button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="exitQuiz()">結束測驗</button>
+    </div>
+</div>
+
+<div id="view-flashcard" class="content hidden">
+    <h2>單字卡複習</h2>
+    <div id="fc-setup" class="setup-card">
+        <span class="section-title">選擇複習範圍 (可複選)</span>
+        <select id="fc-scope-select" class="input-control" multiple>
+            </select>
+        <button class="btn btn-success" style="width:100%; margin-top:20px;" onclick="startFlashcards()">🎴 開始複習</button>
+    </div>
+
+    <div id="fc-interface" class="hidden">
+        <div class="flashcard-container" onclick="flipCard()">
+            <div class="flashcard" id="flashcard-el">
+                <div class="fc-face fc-front">
+                    <button class="star-toggle" id="fc-star-btn" onclick="event.stopPropagation(); toggleCurrentFCStar();" style="position:absolute; top:10px; right:10px; font-size:2rem;">★</button>
+                    <div style="font-size:3.5rem; font-weight:bold; color:#333;" id="fc-front-text"></div>
+                    <div style="color:#999; margin-top:10px;">(點擊翻面)</div>
+                </div>
+                <div class="fc-face fc-back">
+                    <button class="btn btn-sm btn-outline" style="position:absolute; top:10px; right:10px;" onclick="event.stopPropagation(); speakCurrentFC()">🔊</button>
+                    <div style="font-size:1.5rem; color:var(--primary); font-weight:bold; margin-bottom:5px;" id="fc-back-kana"></div>
+                    <div style="font-size:1.8rem; color:#333;" id="fc-back-mean"></div>
+                    <div style="margin-top:15px; color:#666; font-size:0.9rem;" id="fc-back-sentence"></div>
+                    <div style="margin-top:5px; color:#888; font-size:0.85rem; font-style:italic;" id="fc-back-note"></div>
+                </div>
+            </div>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:center;">
+            <button class="btn btn-outline" onclick="prevCard()">⏮ 上一張</button>
+            <button class="btn btn-outline" onclick="nextCard()">下一張 ⏭</button>
+        </div>
+        <div style="text-align:center; margin-top:15px;">
+            <button class="btn btn-sm btn-outline" onclick="exitFlashcards()">退出複習</button>
+        </div>
+    </div>
+</div>
+
+<div id="view-add" class="content hidden">
+    <h2>新增與備份</h2>
+    
+    <div class="setup-card">
+        <span class="section-title">新增單字</span>
+        <div class="form-group">
+            <input type="text" id="add-kanji" class="input-control" placeholder="漢字 (例：猫)">
+            <input type="text" id="add-kana" class="input-control" placeholder="發音 (例：ねこ) *必填">
+            <input type="text" id="add-meaning" class="input-control" placeholder="意思 (例：貓咪) *必填">
+            <input type="text" id="add-sentence" class="input-control" placeholder="例句">
+            <input type="text" id="add-note" class="input-control" placeholder="備註">
+        </div>
+        <button class="btn btn-success" style="width:100%;" onclick="addSingleWord()">💾 儲存單字</button>
+    </div>
+
+    <div class="setup-card" style="background:#edf2f7; border:1px solid #e2e8f0;">
+        <span class="section-title">☁️ 資料備份與還原</span>
+        <p style="font-size:0.9rem; color:#666; margin-top:0;">
+            如果您想在不同裝置(手機/電腦)間同步，請使用此功能。
+            <br>1. 在舊裝置點擊「匯出」並複製代碼。
+            <br>2. 在新裝置點擊「匯入」並貼上代碼。
+        </p>
+        <div style="display:flex; gap:10px; margin-top:15px;">
+            <button class="btn btn-outline" style="flex:1;" onclick="exportData()">📤 匯出資料</button>
+            <button class="btn btn-dark" style="flex:1;" onclick="showImportDataModal()">📥 匯入資料</button>
+        </div>
+    </div>
+
+    <div style="text-align:center; margin-top:20px;">
+        <button class="btn btn-outline btn-sm" onclick="showBulkImport()">批次大量匯入單字</button>
+    </div>
+</div>
+
+<div id="modal-category" class="modal-overlay">
+    <div class="modal-box">
+        <h3>管理類別</h3>
+        <input type="text" id="new-cat-name" class="input-control" placeholder="輸入新類別名稱...">
+        <button class="btn btn-sm btn-primary" onclick="createNewCategory()" style="width:100%; margin-bottom:10px;">建立並加入</button>
+        <div id="cat-list-modal" style="max-height:150px; overflow-y:auto; display:flex; flex-direction:column; gap:5px;"></div>
+        <button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="closeModal('modal-category')">關閉</button>
+    </div>
+</div>
+
+<div id="modal-import" class="modal-overlay">
+    <div class="modal-box" style="max-width:500px;">
+        <h3>批次匯入</h3>
+        <p style="font-size:0.8rem; color:#666;">格式: 漢字,假名,意思 (一行一個)</p>
+        <textarea id="import-text" class="input-control" style="height:150px; font-family:monospace;"></textarea>
+        <div style="display:flex; gap:10px; margin-top:10px;">
+            <button class="btn btn-outline" style="flex:1" onclick="closeModal('modal-import')">取消</button>
+            <button class="btn btn-success" style="flex:1" onclick="processImport()">匯入</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-sync-import" class="modal-overlay">
+    <div class="modal-box">
+        <h3>📥 匯入備份資料</h3>
+        <p style="color:red; font-size:0.9rem;">警告：這將會覆蓋您目前的資料！</p>
+        <textarea id="sync-import-text" class="input-control" style="height:150px;" placeholder="請在此貼上備份代碼..."></textarea>
+        <div style="display:flex; gap:10px; margin-top:10px;">
+            <button class="btn btn-outline" style="flex:1" onclick="closeModal('modal-sync-import')">取消</button>
+            <button class="btn btn-dark" style="flex:1" onclick="execImportData()">確認覆蓋</button>
+        </div>
+    </div>
+</div>
+
+<div class="navbar">
+    <div class="nav-item active" onclick="switchView('list', this)">
+        <span class="nav-icon">📚</span>列表
+    </div>
+    <div class="nav-item" onclick="switchView('learn', this)">
+        <span class="nav-icon">✍️</span>測驗
+    </div>
+    <div class="nav-item" onclick="switchView('flashcard', this)">
+        <span class="nav-icon">🎴</span>單字卡
+    </div>
+    <div class="nav-item" onclick="switchView('add', this)">
+        <span class="nav-icon">➕</span>新增
+    </div>
+</div>
+
+<script>
+    // --- Data & Init ---
+    const initialData = [
+        {id: '1', kanji: '足', kana: 'あし', meaning: '腳', row: 'あ行', starred: false, stats: {ok:0, ng:0}},
+        {id: '2', kanji: '頭', kana: 'あたま', meaning: '頭、頭腦', row: 'あ行', starred: false, stats: {ok:0, ng:0}},
+        {id: '3', kanji: '顔', kana: 'かお', meaning: '臉', row: 'か行', starred: false, stats: {ok:0, ng:0}},
+        {id: '4', kanji: '声', kana: 'こえ', meaning: '聲音', row: 'か行', starred: false, stats: {ok:0, ng:0}},
+        {id: '5', kanji: '森', kana: 'もり', meaning: '森林', row: 'ま行', starred: false, stats: {ok:0, ng:0}},
+        {id: '6', kanji: '夢', kana: 'ゆめ', meaning: '夢', row: 'や行', starred: false, stats: {ok:0, ng:0}}
+    ];
+
+    let app = { vocab: [], categories: ['易錯單字', 'N3必考'] };
+
+    window.onload = () => {
+        loadData();
+        renderList();
+        updateScopeDropdowns();
+    };
+
+    function loadData() {
+        const stored = localStorage.getItem('n3_pro_max_v3');
+        if (stored) {
+            app = JSON.parse(stored);
+            app.vocab.forEach(w => { if(w.starred === undefined) w.starred = false; });
+        } else {
+            app.vocab = JSON.parse(JSON.stringify(initialData));
+            saveData();
+        }
+    }
+    function saveData() { localStorage.setItem('n3_pro_max_v3', JSON.stringify(app)); }
+    function generateId() { return '_' + Math.random().toString(36).substr(2, 9); }
+
+    function switchView(id, el) {
+        document.querySelectorAll('.content').forEach(c => c.classList.add('hidden'));
+        document.getElementById('view-' + id).classList.remove('hidden');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        el.classList.add('active');
+        if(id === 'list') renderList();
+        if(id === 'learn' || id === 'flashcard') updateScopeDropdowns();
+        if(id === 'learn') exitQuiz();
+        if(id === 'flashcard') exitFlashcards();
+    }
+
+    // --- UI Generators ---
+    function updateScopeDropdowns() {
+        const generateOptions = () => {
+            let html = `<option value="all" selected>全部單字 (All)</option>`;
+            html += `<option value="starred">⭐ 已標記單字 (Starred)</option>`;
+            
+            html += `<optgroup label="五十音行">`;
+            ['あ行','か行','さ行','た行','な行','は行','ま行','や行','ら行','わ行'].forEach(r => {
+                html += `<option value="${r}">${r}</option>`;
+            });
+            html += `</optgroup>`;
+
+            if(app.categories.length > 0) {
+                html += `<optgroup label="我的類別">`;
+                app.categories.forEach(c => {
+                    html += `<option value="${c}">${c}</option>`;
+                });
+                html += `</optgroup>`;
+            }
+            return html;
+        };
+        
+        document.getElementById('quiz-scope-select').innerHTML = generateOptions();
+        document.getElementById('fc-scope-select').innerHTML = generateOptions();
+    }
+
+    // --- List Logic ---
+    function renderList() {
+        const container = document.getElementById('list-container');
+        container.innerHTML = '';
+        const filter = document.getElementById('list-filter-row').value;
+
+        let list = app.vocab;
+        if (filter === 'starred') list = list.filter(w => w.starred);
+        else if (filter !== 'all') list = list.filter(w => w.row === filter);
+
+        if(list.length === 0) { container.innerHTML = '<div style="text-align:center;color:#999;margin-top:20px;">沒有單字</div>'; return; }
+
+        list.forEach(w => {
+            const item = document.createElement('div');
+            item.className = 'word-item';
+            
+            let tags = '';
+            if(w.tags) w.tags.forEach(t => tags += `<span class="tag-badge">${t}</span>`);
+
+            item.innerHTML = `
+                <button class="star-toggle ${w.starred ? 'active' : ''}" onclick="toggleStar('${w.id}')">★</button>
+                <div style="padding-top:5px; margin-right:10px;">
+                    <input type="checkbox" class="word-checkbox" value="${w.id}" onchange="updateBulkBtn()">
+                </div>
+                <div class="word-content">
+                    <div>
+                        <span class="kanji">${w.kanji}</span>
+                        <span class="kana">${w.kana}</span>
+                    </div>
+                    <div class="meaning">${w.meaning}</div>
+                    <div>${tags}</div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:5px;">
+                    <button class="btn btn-sm btn-outline" style="border:none;" onclick="speak('${w.kana||w.kanji}')">🔊</button>
+                    <button class="btn btn-sm btn-outline" style="border:none; color:var(--danger);" onclick="deleteWord('${w.id}')">🗑️</button>
+                </div>
+            `;
+            container.appendChild(item);
+        });
+        updateBulkBtn();
+    }
+
+    function toggleStar(id) {
+        const w = app.vocab.find(x => x.id === id);
+        if(w) {
+            w.starred = !w.starred;
+            saveData();
+            renderList();
+        }
+    }
+
+    function toggleSelectAll() {
+        const checked = document.getElementById('select-all').checked;
+        document.querySelectorAll('.word-checkbox').forEach(c => c.checked = checked);
+        updateBulkBtn();
+    }
+
+    function updateBulkBtn() {
+        const any = document.querySelector('.word-checkbox:checked');
+        const bar = document.getElementById('bulk-actions');
+        if(any) bar.classList.remove('hidden'); else bar.classList.add('hidden');
+    }
+
+    function deleteWord(id) {
+        if(confirm('確定刪除？')) {
+            app.vocab = app.vocab.filter(w => w.id !== id);
+            saveData(); renderList();
+        }
+    }
+
+    function bulkDelete() {
+        if(confirm('確定刪除選取項目？')) {
+            const ids = Array.from(document.querySelectorAll('.word-checkbox:checked')).map(c => c.value);
+            app.vocab = app.vocab.filter(w => !ids.includes(w.id));
+            saveData(); renderList();
+            document.getElementById('select-all').checked = false;
+        }
+    }
+
+    function openCategoryModal() {
+        document.getElementById('modal-category').classList.add('show');
+        const div = document.getElementById('cat-list-modal');
+        div.innerHTML = '';
+        app.categories.forEach(cat => {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-sm btn-outline';
+            btn.innerText = cat;
+            btn.style.textAlign = 'left';
+            btn.onclick = () => addToCategory(cat);
+            div.appendChild(btn);
+        });
+    }
+
+    function createNewCategory() {
+        const name = document.getElementById('new-cat-name').value.trim();
+        if(name && !app.categories.includes(name)) {
+            app.categories.push(name);
+            saveData(); addToCategory(name);
+        }
+    }
+
+    function addToCategory(cat) {
+        const ids = Array.from(document.querySelectorAll('.word-checkbox:checked')).map(c => c.value);
+        app.vocab.forEach(w => {
+            if(ids.includes(w.id)) {
+                if(!w.tags) w.tags = [];
+                if(!w.tags.includes(cat)) w.tags.push(cat);
+            }
+        });
+        saveData(); renderList(); closeModal('modal-category'); alert('已加入類別');
+    }
+
+    // --- Quiz Logic ---
+    let quiz = { pool: [], curr: 0, score: 0, types: [] };
+
+    function startQuiz() {
+        // 1. Scope
+        const select = document.getElementById('quiz-scope-select');
+        const scopes = Array.from(select.selectedOptions).map(o => o.value);
+        if(scopes.length === 0) { alert("請選擇範圍"); return; }
+
+        let pool = [];
+        if(scopes.includes('all')) {
+            pool = [...app.vocab];
+        } else {
+            pool = app.vocab.filter(w => {
+                if(scopes.includes('starred') && w.starred) return true;
+                if(scopes.includes(w.row)) return true;
+                if(w.tags && w.tags.some(t => scopes.includes(t))) return true;
+                return false;
+            });
+        }
+
+        // Prioritize NG
+        pool.sort((a,b) => (b.stats.ng - b.stats.ok) - (a.stats.ng - a.stats.ok));
+
+        // 2. Count (Fixed Logic)
+        let count = pool.length;
+        const radio = document.querySelector('input[name="q-count"]:checked');
+        
+        if(radio.value === 'custom') {
+            const val = parseInt(document.getElementById('custom-count-val').value);
+            if(val && val > 0) count = val;
+            else count = 10; // Default fallback for custom
+        } else if (radio.value !== 'all') {
+            count = parseInt(radio.value);
+        }
+        
+        if(pool.length < 4) { alert("單字數量不足 (至少4個)"); return; }
+        
+        // Slice only if count < pool.length
+        if(count < pool.length) {
+            pool = pool.slice(0, count);
+        }
+        pool.sort(() => Math.random() - 0.5);
+
+        // 3. Types
+        const typeCb = document.querySelectorAll('input[name="q-type"]:checked');
+        const types = Array.from(typeCb).map(c => c.value);
+        if(types.length === 0) { alert("請選擇題型"); return; }
+
+        quiz = { pool, curr: 0, score: 0, types };
+        document.getElementById('learn-setup').classList.add('hidden');
+        document.getElementById('learn-interface').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        if(quiz.curr >= quiz.pool.length) {
+            alert(`測驗結束！得分: ${quiz.score}`);
+            exitQuiz(); return;
+        }
+
+        const q = quiz.pool[quiz.curr];
+        const type = quiz.types[Math.floor(Math.random() * quiz.types.length)];
+
+        document.getElementById('quiz-progress').innerText = `${quiz.curr + 1} / ${quiz.pool.length}`;
+        document.getElementById('quiz-score').innerText = `得分: ${quiz.score}`;
+        document.getElementById('quiz-feedback').classList.add('hidden');
+        document.getElementById('btn-next-q').classList.add('hidden');
+
+        const area = document.getElementById('q-content-area');
+        area.innerHTML = '';
+
+        if(type === 'choice') renderChoice(area, q);
+        else if(type === 'tf') renderTF(area, q);
+        else renderWriting(area, q);
+    }
+
+    function renderChoice(area, w) {
+        // Modes:
+        // 0: Kanji -> Meaning
+        // 1: Kana Only (Question) -> Meaning (Option)
+        // 2: Meaning (Question) -> Kana Only (Option)
+        // 3: Meaning -> Kanji+Kana (Standard Reverse)
+        
+        const mode = Math.floor(Math.random() * 4);
+        
+        let qText = "";
+        let qSub = "";
+        let isKanaOnly = false;
+        
+        if(mode === 0) { // Kanji -> Meaning
+            qText = w.kanji;
+            if(w.kanji !== w.kana) qSub = w.kana;
+        } else if (mode === 1) { // Kana -> Meaning (No Kanji)
+            qText = w.kana;
+            qSub = "(請選中文)";
+        } else { // Mode 2 & 3: Meaning -> Japanese
+            qText = w.meaning;
+            qSub = "(請選日文)";
+            isKanaOnly = (mode === 2);
+        }
+
+        area.innerHTML = `
+            <div style="font-size:2.5rem; font-weight:bold;">${qText}</div>
+            <div style="color:#888; margin-bottom:10px;">${qSub}</div>
+            ${mode < 2 ? `<button class="btn btn-sm btn-outline" onclick="speak('${w.kana||w.kanji}')">🔊</button>` : ''}
+            <div id="opt-grid" class="quiz-options-grid"></div>
+        `;
+
+        let distractors = app.vocab.filter(x => x.id !== w.id).sort(() => Math.random()-0.5).slice(0,3);
+        let opts = [w, ...distractors].sort(() => Math.random()-0.5);
+
+        const grid = document.getElementById('opt-grid');
+        opts.forEach(o => {
+            const btn = document.createElement('div');
+            btn.className = 'quiz-btn';
+            
+            if(mode < 2) {
+                btn.innerText = o.meaning;
+            } else {
+                // Answers are Japanese
+                if(isKanaOnly) {
+                    btn.innerText = o.kana;
+                } else {
+                    btn.innerHTML = `<span style="font-weight:bold">${o.kanji}</span><br><span style="font-size:0.8rem">${o.kana}</span>`;
+                }
+            }
+
+            btn.onclick = () => handleAns(o.id === w.id, w, btn, 'choice');
+            grid.appendChild(btn);
+        });
+    }
+
+    function renderTF(area, w) {
+        const isTrue = Math.random() > 0.5;
+        let dispMean = w.meaning;
+        if(!isTrue) {
+            const fake = app.vocab.find(x => x.id !== w.id);
+            if(fake) dispMean = fake.meaning;
+        }
+        area.innerHTML = `
+            <div style="font-size:2.5rem; font-weight:bold;">${w.kanji}</div>
+            <div style="color:var(--primary); margin-bottom:15px;">${w.kana}</div>
+            <div style="font-size:1.2rem; margin-bottom:20px;">意思是否為「${dispMean}」?</div>
+            <div class="quiz-options-grid" style="grid-template-columns:1fr 1fr;">
+                <div class="quiz-btn" onclick="handleAns(${isTrue}, currentQWord, this, 'tf')">⭕ 是</div>
+                <div class="quiz-btn" onclick="handleAns(${!isTrue}, currentQWord, this, 'tf')">❌ 否</div>
+            </div>
+        `;
+        window.currentQWord = w; 
+    }
+
+    function renderWriting(area, w) {
+        area.innerHTML = `
+            <div style="font-size:1.2rem; color:#666;">${w.meaning}</div>
+            <div style="font-size:2rem; font-weight:bold; margin:10px 0;">${w.kanji}</div>
+            <input type="text" id="write-ans" class="writing-input" placeholder="請輸入平假名" autocomplete="off">
+            <button class="btn btn-primary" style="width:100%; margin-top:15px;" onclick="checkWrite()">送出</button>
+        `;
+        window.checkWrite = () => {
+            const val = document.getElementById('write-ans').value.trim();
+            handleAns(val === w.kana, w, document.querySelector('#view-learn .btn-primary'), 'writing');
+        }
+    }
+
+    function handleAns(isCorrect, w, btn, type) {
+        const feed = document.getElementById('quiz-feedback');
+        feed.classList.remove('hidden');
+        const dbWord = app.vocab.find(x => x.id === w.id);
+        
+        if(isCorrect) {
+            quiz.score++;
+            feed.innerHTML = `<span style="color:green; font-weight:bold;">⭕ 正確！</span>`;
+            if(type !== 'writing') btn.classList.add('correct');
+            speak(w.kana||w.kanji);
+            if(dbWord) dbWord.stats.ok++;
+        } else {
+            feed.innerHTML = `<span style="color:red; font-weight:bold;">❌ 錯誤</span><br>答案: <b>${w.meaning}</b> (${w.kana})`;
+            if(type !== 'writing') btn.classList.add('wrong');
+            if(dbWord) dbWord.stats.ng++;
+        }
+        saveData();
+
+        if(type === 'choice') {
+             document.querySelectorAll('.quiz-btn').forEach(b => b.style.pointerEvents = 'none');
+        } else if (type === 'tf') {
+             document.querySelectorAll('.quiz-btn').forEach(b => b.style.pointerEvents = 'none');
+        } else {
+             document.querySelector('#view-learn .btn-primary').disabled = true;
+        }
+        document.getElementById('btn-next-q').classList.remove('hidden');
+    }
+
+    function nextQuestion() { quiz.curr++; showQuestion(); }
+    function exitQuiz() {
+        document.getElementById('learn-setup').classList.remove('hidden');
+        document.getElementById('learn-interface').classList.add('hidden');
+    }
+
+    // --- Flashcards ---
+    let fc = { pool: [], idx: 0 };
+    function startFlashcards() {
+        const select = document.getElementById('fc-scope-select');
+        const scopes = Array.from(select.selectedOptions).map(o => o.value);
+        if(scopes.length === 0) { alert("請選擇範圍"); return; }
+
+        let pool = [];
+        if(scopes.includes('all')) pool = [...app.vocab];
+        else {
+            pool = app.vocab.filter(w => {
+                if(scopes.includes('starred') && w.starred) return true;
+                if(scopes.includes(w.row)) return true;
+                if(w.tags && w.tags.some(t => scopes.includes(t))) return true;
+                return false;
+            });
+        }
+
+        if(pool.length === 0) { alert("沒有單字"); return; }
+        pool.sort(() => Math.random() - 0.5);
+        fc = { pool, idx: 0 };
+        
+        document.getElementById('fc-setup').classList.add('hidden');
+        document.getElementById('fc-interface').classList.remove('hidden');
+        renderCard();
+    }
+
+    function renderCard() {
+        const w = fc.pool[fc.idx];
+        const card = document.getElementById('flashcard-el');
+        card.classList.remove('flipped');
+        document.getElementById('fc-front-text').innerText = w.kanji;
+        document.getElementById('fc-back-kana').innerText = w.kana;
+        document.getElementById('fc-back-mean').innerText = w.meaning;
+        document.getElementById('fc-back-sentence').innerText = w.sentence ? `例: ${w.sentence}` : '';
+        document.getElementById('fc-back-note').innerText = w.note ? `註: ${w.note}` : '';
+        
+        const starBtn = document.getElementById('fc-star-btn');
+        starBtn.className = `star-toggle ${w.starred ? 'active' : ''}`;
+    }
+
+    function toggleCurrentFCStar() {
+        const w = fc.pool[fc.idx];
+        const dbWord = app.vocab.find(x => x.id === w.id);
+        if(dbWord) {
+            dbWord.starred = !dbWord.starred;
+            w.starred = dbWord.starred; // Update local pool copy
+            saveData();
+            renderCard(); // Refresh UI
+        }
+    }
+
+    function flipCard() { document.getElementById('flashcard-el').classList.toggle('flipped'); }
+    function nextCard() { if(fc.idx < fc.pool.length-1) { fc.idx++; renderCard(); } else alert("最後一張"); }
+    function prevCard() { if(fc.idx > 0) { fc.idx--; renderCard(); } }
+    function exitFlashcards() { document.getElementById('fc-setup').classList.remove('hidden'); document.getElementById('fc-interface').classList.add('hidden'); }
+    function speakCurrentFC() { const w = fc.pool[fc.idx]; speak(w.kana||w.kanji); }
+
+    // --- Add & Import & Backup ---
+    function getRow(kana) {
+        const map = {'あ':'あ行','い':'あ行','う':'あ行','え':'あ行','お':'あ行','か':'か行','き':'か行','く':'か行','け':'か行','こ':'か行','さ':'さ行','し':'さ行','す':'さ行','せ':'さ行','そ':'さ行','た':'た行','ち':'た行','つ':'た行','て':'た行','と':'た行','な':'な行','に':'な行','ぬ':'な行','ね':'な行','の':'な行','は':'は行','ひ':'は行','ふ':'は行','へ':'は行','ほ':'は行','ま':'ま行','み':'ま行','む':'ま行','め':'ま行','も':'ま行','や':'や行','ゆ':'や行','よ':'や行','ら':'ら行','り':'ら行','る':'ら行','れ':'ら行','ろ':'ら行','わ':'わ行'};
+        return map[kana.charAt(0)] || '其他';
+    }
+    function addSingleWord() {
+        const k = document.getElementById('add-kanji').value.trim();
+        const p = document.getElementById('add-kana').value.trim();
+        const m = document.getElementById('add-meaning').value.trim();
+        const s = document.getElementById('add-sentence').value.trim();
+        const n = document.getElementById('add-note').value.trim();
+        if(!p || !m) return alert('發音和意思必填');
+        app.vocab.push({ id: generateId(), kanji: k||p, kana: p, meaning: m, sentence: s, note: n, row: getRow(p), tags: [], starred: false, stats: {ok:0, ng:0} });
+        saveData(); alert('新增成功'); document.querySelectorAll('#view-add input').forEach(i => i.value='');
+    }
+    function showBulkImport() { document.getElementById('modal-import').classList.add('show'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    
+    // Bulk Import Logic
+    function processImport() {
+        const lines = document.getElementById('import-text').value.trim().split('\n');
+        lines.forEach(l => {
+            const p = l.split(/[,，]/);
+            if(p.length >= 2) app.vocab.push({ id: generateId(), kanji: p[0].trim()||p[1].trim(), kana: p[1].trim(), meaning: p[2]?p[2].trim():'', row: getRow(p[1].trim()), tags: [], starred: false, stats: {ok:0, ng:0} });
+        });
+        saveData(); renderList(); closeModal('modal-import'); alert('匯入完成');
+    }
+
+    // Backup Logic
+    function exportData() {
+        const dataStr = JSON.stringify(app);
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(dataStr).then(() => alert("備份代碼已複製到剪貼簿！\n請傳送到其他裝置。"));
+        } else {
+            prompt("請全選並複製此代碼：", dataStr);
+        }
+    }
+
+    function showImportDataModal() { document.getElementById('modal-sync-import').classList.add('show'); }
+
+    function execImportData() {
+        const raw = document.getElementById('sync-import-text').value.trim();
+        if (!raw) return alert("請輸入代碼");
+        try {
+            const newData = JSON.parse(raw);
+            if(newData.vocab && Array.isArray(newData.vocab)) {
+                app = newData;
+                saveData();
+                renderList();
+                closeModal('modal-sync-import');
+                alert("資料還原成功！");
+            } else {
+                alert("格式錯誤");
+            }
+        } catch(e) {
+            alert("代碼無效");
+        }
+    }
+
+    function speak(t) {
+        if('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; window.speechSynthesis.speak(u); }
+    }
+</script>
+</body>
+</html>
